@@ -165,6 +165,38 @@ function togglePassword() {
     }
 }
 
+// 提交教务绑定/更新表单：按钮进入加载态并禁用防止重复提交；
+// 设置 25 秒超时，教务系统无响应时不再让页面无限等待
+function submitAcademicForm(url, formData, formSelector) {
+    var $form = $(formSelector);
+    var $btn = $form.find('button[type="submit"]');
+    var btnHtml = $btn.html();
+    
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> 正在验证教务账号…');
+    
+    $.ajax({
+        url: url,
+        type: 'POST',
+        data: formData,
+        dataType: 'json',
+        timeout: 25000,
+        success: function(res) {
+            if(res.code == 0) {
+                layer.msg(res.msg, {icon: 1, time: 1500}, function() {
+                    location.reload();
+                });
+            } else {
+                layer.msg(res.msg, {icon: 2});
+                $btn.prop('disabled', false).html(btnHtml);
+            }
+        },
+        error: function(xhr, status) {
+            layer.msg(status === 'timeout' ? '教务系统响应超时，请稍后重试' : '请求失败，请稍后重试', {icon: 2});
+            $btn.prop('disabled', false).html(btnHtml);
+        }
+    });
+}
+
 <?php if ($academicAccount): ?>
 $('#updateAcademicForm').on('submit', function(e) {
     e.preventDefault();
@@ -174,25 +206,9 @@ $('#updateAcademicForm').on('submit', function(e) {
     layer.confirm('确定要更新教务账号绑定信息吗？', {
         btn: ['确定', '取消'],
         icon: 3
-    }, function() {
-        $.ajax({
-            url: 'ajax.php?act=update_academic',
-            type: 'POST',
-            data: formData,
-            dataType: 'json',
-            success: function(res) {
-                if(res.code == 0) {
-                    layer.msg(res.msg, {icon: 1, time: 1500}, function() {
-                        location.reload();
-                    });
-                } else {
-                    layer.msg(res.msg, {icon: 2});
-                }
-            },
-            error: function() {
-                layer.msg('请求失败', {icon: 2});
-            }
-        });
+    }, function(index) {
+        layer.close(index);
+        submitAcademicForm('ajax.php?act=update_academic', formData, '#updateAcademicForm');
     });
 });
 
@@ -226,24 +242,7 @@ $('#bindAcademicForm').on('submit', function(e) {
     
     var formData = $(this).serialize();
     
-    $.ajax({
-        url: 'ajax.php?act=bind_academic',
-        type: 'POST',
-        data: formData,
-        dataType: 'json',
-        success: function(res) {
-            if(res.code == 0) {
-                layer.msg(res.msg, {icon: 1, time: 1500}, function() {
-                    location.reload();
-                });
-            } else {
-                layer.msg(res.msg, {icon: 2});
-            }
-        },
-        error: function() {
-            layer.msg('请求失败', {icon: 2});
-        }
-    });
+    submitAcademicForm('ajax.php?act=bind_academic', formData, '#bindAcademicForm');
 });
 <?php endif; ?>
 </script>

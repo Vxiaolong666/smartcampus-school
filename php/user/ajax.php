@@ -506,7 +506,8 @@ switch($act){
         
         if (!isset($loginResult['code']) || $loginResult['code'] != 1) {
             $errorMsg = $loginResult['Msg'] ?? $loginResult['msg'] ?? '教务账号验证失败，请检查学工号和密码';
-            exit('{"code":-1,"msg":"' . $errorMsg . '"}');
+            // 用 json_encode 输出，避免教务返回的错误信息含引号时破坏 JSON 结构
+            exit(json_encode(['code' => -1, 'msg' => $errorMsg], JSON_UNESCAPED_UNICODE));
         }
         
         $token = $loginResult['data']['token'] ?? '';
@@ -582,7 +583,8 @@ switch($act){
         
         if (!isset($loginResult['code']) || $loginResult['code'] != 1) {
             $errorMsg = $loginResult['Msg'] ?? $loginResult['msg'] ?? '教务账号验证失败，请检查学工号和密码';
-            exit('{"code":-1,"msg":"' . $errorMsg . '"}');
+            // 用 json_encode 输出，避免教务返回的错误信息含引号时破坏 JSON 结构
+            exit(json_encode(['code' => -1, 'msg' => $errorMsg], JSON_UNESCAPED_UNICODE));
         }
         
         $token = $loginResult['data']['token'] ?? '';

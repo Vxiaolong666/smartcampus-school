@@ -9,3 +9,5 @@
 # 本地工具工作目录
 /.workbuddy/
 /php/uploads/
+# 教务接口缓存 / 连接熔断标记（运行时生成，不入库）
+/php/cache/

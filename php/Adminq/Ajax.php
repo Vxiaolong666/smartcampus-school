@@ -464,6 +464,92 @@ switch($act){
         }
     break;
     
+    case 'search_users':
+        if(!$isLogin)exit('{"code":-1,"msg":"未登录"}');
+        
+        $keyword = isset($_POST['keyword']) ? addslashes(trim($_POST['keyword'])) : '';
+        if ($keyword === '') {
+            exit(json_encode(['code' => -1, 'msg' => '请输入用户ID/用户名/邮箱/QQ'], JSON_UNESCAPED_UNICODE));
+        }
+        
+        // 支持按 ID 精确匹配，或用户名/邮箱/QQ 模糊匹配，最多返回 20 条供选择
+        $users = $DB->getAll("SELECT id, username, email, qq FROM nteam_users 
+            WHERE id='$keyword' OR username LIKE '%$keyword%' OR email LIKE '%$keyword%' OR qq LIKE '%$keyword%' 
+            ORDER BY id ASC LIMIT 20");
+        
+        exit(json_encode(['code' => 0, 'msg' => 'ok', 'data' => $users ?: []], JSON_UNESCAPED_UNICODE));
+    break;
+    
+    case 'add_academic_account':
+        if(!$isLogin)exit('{"code":-1,"msg":"未登录"}');
+        
+        $userId = intval($_POST['user_id']);
+        $studentId = addslashes(trim($_POST['student_id']));
+        $passwordRaw = isset($_POST['password']) ? $_POST['password'] : '';
+        $realName = isset($_POST['real_name']) ? addslashes(trim($_POST['real_name'])) : '';
+        
+        if ($userId <= 0) {
+            exit('{"code":-1,"msg":"请选择要绑定的用户"}');
+        }
+        
+        if ($studentId == '' || $passwordRaw == '') {
+            exit('{"code":-1,"msg":"学工号和密码不能为空"}');
+        }
+        
+        if (strlen($studentId) > 50) {
+            exit('{"code":-1,"msg":"学工号格式不正确"}');
+        }
+        
+        $user = $DB->getRow("SELECT id, username FROM nteam_users WHERE id='$userId'");
+        if (!$user) {
+            exit('{"code":-1,"msg":"用户不存在"}');
+        }
+        
+        $existing = $DB->getRow("SELECT id FROM nteam_academic_accounts WHERE user_id='$userId'");
+        if ($existing) {
+            exit('{"code":-1,"msg":"该用户已绑定教务账号，请先解绑后再绑定"}');
+        }
+        
+        $checkStudentId = $DB->getRow("SELECT id FROM nteam_academic_accounts WHERE student_id='$studentId'");
+        if ($checkStudentId) {
+            exit('{"code":-1,"msg":"该学工号已被其他用户绑定"}');
+        }
+        
+        require_once '../funsion/AcademicSystem.php';
+        
+        // 与用户端一致：先登录教务系统验证账号密码，验证通过才写入绑定记录
+        $loginResult = AcademicSystem::login($studentId, $passwordRaw);
+        
+        if (!isset($loginResult['code']) || $loginResult['code'] != 1) {
+            $errorMsg = $loginResult['Msg'] ?? $loginResult['msg'] ?? '教务账号验证失败，请检查学工号和密码';
+            exit(json_encode(['code' => -1, 'msg' => $errorMsg], JSON_UNESCAPED_UNICODE));
+        }
+        
+        $token = $loginResult['data']['token'] ?? '';
+        $currentTime = date('Y-m-d H:i:s');
+        
+        if ($realName === '') {
+            $infoResult = AcademicSystem::getStudentInfo($token);
+            if (isset($infoResult['code']) && $infoResult['code'] == 1 && !empty($infoResult['data'])) {
+                $realName = addslashes($infoResult['data'][0]['xm'] ?? '');
+            }
+        }
+        
+        $realNameValue = $realName === '' ? 'NULL' : "'$realName'";
+        $tokenValue = $token === '' ? 'NULL' : "'" . addslashes($token) . "'";
+        $passwordSql = addslashes($passwordRaw);
+        
+        $sql = "INSERT INTO `nteam_academic_accounts` (`user_id`, `student_id`, `password`, `real_name`, `token`, `token_time`, `bind_time`) 
+                VALUES ('$userId', '$studentId', '$passwordSql', $realNameValue, $tokenValue, '$currentTime', '$currentTime')";
+        
+        if ($DB->exec($sql)) {
+            $DB->query("insert into `nteam_log` (`adminUser`,`type`,`data`,`ip`,`city`) values ('" . $_SESSION['adminUser'] . "','手动为「" . addslashes($user['username']) . "」绑定教务账号：{$studentId}', NOW(), '" . $ip . "', '')");
+            exit('{"code":0,"msg":"教务账号绑定成功"}');
+        } else {
+            exit('{"code":-1,"msg":"绑定失败，请稍后重试"}');
+        }
+    break;
+    
     case 'update_academic_account':
         $id = intval($_POST['id']);
         $studentId = addslashes(trim($_POST['student_id']));

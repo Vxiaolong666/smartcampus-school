@@ -6,6 +6,11 @@ define('TOKEN_EXPIRE_TIME', 7200);
 class AcademicSystem {
     
     private static $refreshCredentials = null;
+
+    // 全局连接熔断：教务系统连不上/超时期间，所有请求直接快速失败，避免逐个等待超时导致页面卡顿
+    const DOWN_KEY = 'sys_down';
+    const DOWN_TTL = 60;
+    const DOWN_MSG = '教务系统暂时无法连接，请稍后重试';
     
     private static function encryptPassword($password) {
         $plaintext = json_encode($password, JSON_UNESCAPED_UNICODE);
@@ -20,7 +25,26 @@ class AcademicSystem {
         return base64_encode($aes_b64);
     }
     
+    /**
+     * 连接层错误转为用户可读的中文提示，不暴露原始英文错误；HTTP 状态码保留用于客服排查。
+     */
+    private static function friendlyRequestError($error, $httpCode) {
+        if ($httpCode == 0 || stripos($error, 'connect') !== false || stripos($error, 'timed out') !== false) {
+            return self::DOWN_MSG;
+        }
+        return '教务系统请求失败' . ($httpCode ? '（HTTP ' . $httpCode . '）' : '') . '，请稍后重试';
+    }
+
     private static function makeRequest($url, $token = null, $params = []) {
+        // 熔断期内不再发起外部请求，直接返回快速失败
+        if (self::cacheGet(self::DOWN_KEY) !== null) {
+            return [
+                'success' => false,
+                'error' => self::DOWN_MSG,
+                'http_code' => 0
+            ];
+        }
+
         if (!empty($params)) {
             $url .= '?' . http_build_query($params);
         }
@@ -80,13 +104,20 @@ class AcademicSystem {
         curl_close($ch);
         
         if ($error) {
+            // 连接失败或请求超时（无 HTTP 响应）视为教务系统不可用，开启全局熔断
+            if ($httpCode == 0) {
+                self::cachePut(self::DOWN_KEY, 1, self::DOWN_TTL);
+            }
             return [
                 'success' => false,
-                'error' => $error,
+                'error' => self::friendlyRequestError($error, $httpCode),
                 'http_code' => $httpCode
             ];
         }
-        
+
+        // 收到正常响应说明教务系统可达，清除熔断，恢复后立即放行
+        self::cacheDel(self::DOWN_KEY);
+
         $data = json_decode($response, true);
         
         return [
@@ -114,7 +145,7 @@ class AcademicSystem {
         if (!$result['success']) {
             return [
                 'code' => -1,
-                'msg' => '请求失败：' . $result['error']
+                'msg' => $result['error']
             ];
         }
         
@@ -262,6 +293,17 @@ class AcademicSystem {
         @file_put_contents($dir . '/' . $key . '.php', $payload, LOCK_EX);
     }
 
+    private static function cacheDel($key) {
+        $dir = self::cacheDir();
+        if ($dir === '') {
+            return;
+        }
+        $file = $dir . '/' . $key . '.php';
+        if (is_file($file)) {
+            @unlink($file);
+        }
+    }
+
     /**
      * 学期/课程模式变化很少，缓存 1 小时；课表与成绩 10 分钟；学籍 30 分钟。
      * 失败结果只缓存 1 分钟，避免教务异常时每个页面都等待超时。
@@ -289,7 +331,7 @@ class AcademicSystem {
         $result = self::makeRequest($url, $token, $params);
 
         if (!$result['success']) {
-            $data = ['code' => -1, 'msg' => '请求失败：' . $result['error']];
+            $data = ['code' => -1, 'msg' => $result['error']];
             self::cachePut($cacheKey, $data, 60);
             return $data;
         }

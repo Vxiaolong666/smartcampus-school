@@ -45,6 +45,9 @@ $academicAccounts = $DB->query("SELECT a.*, u.username, u.email, u.qq as user_qq
                     <i class="fa fa-graduation-cap me-2"></i>教务账号管理
                 </h3>
                 <div class="block-options">
+                    <button type="button" class="btn btn-sm btn-alt-success me-2" onclick="openAddModal()">
+                        <i class="fa fa-plus me-1"></i>手动绑定
+                    </button>
                     <span class="badge bg-primary">共 <?php echo $totalCount; ?> 条记录</span>
                 </div>
             </div>
@@ -223,6 +226,50 @@ $academicAccounts = $DB->query("SELECT a.*, u.username, u.email, u.qq as user_qq
     </div>
 </div>
 
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addModalLabel">手动绑定教务账号</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addForm">
+                    <div class="mb-3">
+                        <label class="form-label">绑定用户 <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="add_user_keyword" placeholder="输入用户ID/用户名/邮箱/QQ"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();searchUsers();}">
+                            <button type="button" class="btn btn-alt-primary" id="add_search_btn" onclick="searchUsers()">
+                                <i class="fa fa-search"></i> 搜索
+                            </button>
+                        </div>
+                        <input type="hidden" name="user_id" id="add_user_id">
+                        <div class="list-group mt-2 add-user-results" id="add_user_results"></div>
+                        <div class="form-text text-success" id="add_user_selected"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">学工号 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="student_id" id="add_student_id" required placeholder="请输入教务系统学工号">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">教务密码 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="password" id="add_password" required placeholder="请输入教务系统密码">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">真实姓名 <span class="text-muted">(可选，留空自动获取)</span></label>
+                        <input type="text" class="form-control" name="real_name" id="add_real_name" placeholder="请输入真实姓名">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-alt-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-alt-primary" id="add_submit_btn" onclick="submitAdd()">绑定</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -269,6 +316,113 @@ function togglePwd(id) {
         pwdIcon.classList.remove('fa-eye-slash');
         pwdIcon.classList.add('fa-eye');
     }
+}
+
+function openAddModal() {
+    $('#addForm')[0].reset();
+    $('#add_user_id').val('');
+    $('#add_user_results').empty();
+    $('#add_user_selected').text('');
+    
+    var modal = new bootstrap.Modal(document.getElementById('addModal'));
+    modal.show();
+}
+
+function searchUsers() {
+    var keyword = $('#add_user_keyword').val().trim();
+    if (!keyword) {
+        layer.msg('请输入用户ID/用户名/邮箱/QQ', {icon: 2});
+        return;
+    }
+    
+    var $btn = $('#add_search_btn');
+    var btnHtml = $btn.html();
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i>');
+    
+    $.ajax({
+        url: 'Ajax.php?act=search_users',
+        type: 'POST',
+        data: {keyword: keyword},
+        dataType: 'json',
+        timeout: 15000,
+        success: function(res) {
+            var $box = $('#add_user_results').empty();
+            if (res.code != 0) {
+                layer.msg(res.msg, {icon: 2});
+                return;
+            }
+            if (!res.data || !res.data.length) {
+                $box.append($('<div class="list-group-item text-muted">').text('未找到匹配的用户'));
+                return;
+            }
+            $.each(res.data, function(i, u) {
+                var $item = $('<button type="button" class="list-group-item list-group-item-action"></button>');
+                $item.append($('<strong>').text('#' + u.id + ' ' + (u.username || '')));
+                if (u.email) {
+                    $item.append($('<small class="text-muted ms-2">').text(u.email));
+                }
+                if (u.qq) {
+                    $item.append($('<small class="text-muted ms-2">').text('QQ:' + u.qq));
+                }
+                $item.on('click', function() { selectUser(u); });
+                $box.append($item);
+            });
+        },
+        error: function() {
+            layer.msg('搜索失败，请稍后重试', {icon: 2});
+        },
+        complete: function() {
+            $btn.prop('disabled', false).html(btnHtml);
+        }
+    });
+}
+
+function selectUser(u) {
+    $('#add_user_id').val(u.id);
+    $('#add_user_selected').text('已选择：# ' + u.id + ' ' + (u.username || '') + (u.email ? '（' + u.email + '）' : ''));
+    $('#add_user_results').empty();
+    $('#add_user_keyword').val('');
+}
+
+function submitAdd() {
+    var userId = $('#add_user_id').val();
+    var studentId = $('#add_student_id').val().trim();
+    var password = $('#add_password').val();
+    
+    if (!userId) {
+        layer.msg('请先搜索并选择要绑定的用户', {icon: 2});
+        return;
+    }
+    if (!studentId || !password) {
+        layer.msg('学工号和密码不能为空', {icon: 2});
+        return;
+    }
+    
+    var $btn = $('#add_submit_btn');
+    var btnHtml = $btn.html();
+    $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin me-1"></i> 正在验证教务账号…');
+    
+    $.ajax({
+        url: 'Ajax.php?act=add_academic_account',
+        type: 'POST',
+        data: $('#addForm').serialize(),
+        dataType: 'json',
+        timeout: 25000,
+        success: function(res) {
+            if (res.code == 0) {
+                layer.msg(res.msg, {icon: 1, time: 1500}, function() {
+                    location.reload();
+                });
+            } else {
+                layer.msg(res.msg, {icon: 2});
+                $btn.prop('disabled', false).html(btnHtml);
+            }
+        },
+        error: function(xhr, status) {
+            layer.msg(status === 'timeout' ? '教务系统响应超时，请稍后重试' : '请求失败，请稍后重试', {icon: 2});
+            $btn.prop('disabled', false).html(btnHtml);
+        }
+    });
 }
 
 function editAccount(account) {
@@ -332,6 +486,11 @@ function delAccount(id, studentId) {
 </script>
 
 <style>
+.add-user-results {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
 .info-empty-overlay {
     display: flex;
     flex-direction: column;
