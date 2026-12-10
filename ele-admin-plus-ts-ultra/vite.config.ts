@@ -106,15 +106,45 @@ export default defineConfig(({ command, mode }) => {
       }
     },
     optimizeDeps: {
+      /**
+       * 预构建依赖清单
+       * 这里列全常用的第三方包，避免开发时浏览到某个页面才首次发现依赖，
+       * 触发「new dependencies optimized」现场预构建并整页 reload（表现为卡顿后闪一下）。
+       * 代价是冷启动多花几秒预构建，之后模块请求数更少、加载稳定。
+       * 注意：monaco-editor / tinymce / mermaid 体积大且仅个别示例页使用，不在此预构建。
+       */
       include: [
+        'vue',
+        'vue-router',
+        'pinia',
+        'element-plus',
+        '@element-plus/icons-vue',
+        '@vueuse/core',
+        'axios',
+        'dayjs',
+        'lodash-es',
+        'nprogress',
+        'pinyin-pro',
+        'countup.js',
+        'sortablejs',
+        'vuedraggable',
         'echarts/core',
         'echarts/charts',
         'echarts/renderers',
         'echarts/components',
         'vue-echarts',
         'echarts-wordcloud',
-        'sortablejs',
-        'vuedraggable'
+        'xgplayer',
+        'xgplayer-hls',
+        'xgplayer-music',
+        'exceljs',
+        'cropperjs',
+        'easymde',
+        'bytemd',
+        '@bytemd/plugin-gfm',
+        '@bytemd/plugin-highlight-ssr',
+        '@bytemd/plugin-math',
+        '@bytemd/plugin-math-ssr'
       ]
     },
     build: {
