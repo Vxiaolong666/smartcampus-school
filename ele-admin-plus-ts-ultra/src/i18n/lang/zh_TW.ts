@@ -10,10 +10,7 @@ export const zh_TW: Locale = {
       logout: '安全登出'
     },
     footer: {
-      website: '官網',
-      document: '檔案',
-      authorization: '授權',
-      copyright: 'Copyright © 2026 武漢易雲智科技有限公司'
+      copyright: 'Copyright © 2026 智慧校园'
     },
     logout: {
       title: '詢問',

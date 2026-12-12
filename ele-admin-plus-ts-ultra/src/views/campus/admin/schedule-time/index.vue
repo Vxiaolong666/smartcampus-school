@@ -95,12 +95,24 @@
               </el-table-column>
               <el-table-column label="开始" width="150">
                 <template #default="{ row }">
-                  <el-input v-model="row.start" placeholder="08:00" />
+                  <el-time-picker
+                    v-model="row.start"
+                    format="HH:mm"
+                    value-format="HH:mm"
+                    placeholder="08:00"
+                    style="width: 100%"
+                  />
                 </template>
               </el-table-column>
               <el-table-column label="结束" width="150">
                 <template #default="{ row }">
-                  <el-input v-model="row.end" placeholder="08:45" />
+                  <el-time-picker
+                    v-model="row.end"
+                    format="HH:mm"
+                    value-format="HH:mm"
+                    placeholder="08:45"
+                    style="width: 100%"
+                  />
                 </template>
               </el-table-column>
               <el-table-column label="操作" width="80" align="center">

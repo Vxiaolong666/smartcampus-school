@@ -143,20 +143,26 @@
     {
       name: 'schedule_reminder_time',
       label: '课程提醒时间',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm:ss',
       placeholder: '20:00:00',
       tooltip: '每天提醒明日课程的时间'
     },
     {
       name: 'quiet_hours_start',
       label: '免打扰开始',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm:ss',
       placeholder: '22:00:00'
     },
     {
       name: 'quiet_hours_end',
       label: '免打扰结束',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm:ss',
       placeholder: '08:00:00'
     },
     {

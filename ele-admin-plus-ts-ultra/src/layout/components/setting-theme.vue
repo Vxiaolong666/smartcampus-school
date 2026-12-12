@@ -334,14 +334,6 @@
       @update:modelValue="(val) => updateValue('pageKeepAlive', val)"
     />
   </SettingItem>
-  <!-- 全局页脚 -->
-  <SettingItem :title="t('layout.setting.footer')">
-    <ElSwitch
-      size="small"
-      :modelValue="footer"
-      @update:modelValue="(val) => updateValue('footer', val)"
-    />
-  </SettingItem>
   <!-- 色弱模式 -->
   <SettingItem :title="t('layout.setting.weakMode')">
     <ElSwitch
@@ -456,7 +448,6 @@
     darkMode,
     color,
     roundedTheme,
-    footer,
     tabIcon,
     responsive
   } = storeToRefs(themeStore);

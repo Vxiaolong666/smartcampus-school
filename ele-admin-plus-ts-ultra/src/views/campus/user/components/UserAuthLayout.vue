@@ -45,9 +45,6 @@
             </el-icon>
           </ele-dropdown>
         </div>
-        <div class="login-tool">
-          <i18n-icon :icon-style="{ transform: 'scale(1.05)' }" />
-        </div>
         <div class="login-tool ele-dark-switch" style="padding: 0 6px">
           <dark-switch />
         </div>
@@ -63,10 +60,8 @@
             <slot></slot>
           </div>
         </div>
-        <page-footer v-if="loginLayout !== 'center'" />
       </div>
     </div>
-    <page-footer v-if="loginLayout === 'center'" />
     <img :src="loginBg" class="login-image" />
     <div class="login-background">
       <img :src="loginBg" class="login-bg-image" />
@@ -98,8 +93,6 @@
     MenuUnfoldOutlined,
     SizeMiddleOutlined
   } from '@/components/icons';
-  import PageFooter from '@/layout/components/page-footer.vue';
-  import I18nIcon from '@/layout/components/i18n-icon.vue';
   import DarkSwitch from '@/layout/components/dark-switch.vue';
   import { useThemeStore } from '@/store/modules/theme';
   import loginBg from '@/assets/login-bg.png';

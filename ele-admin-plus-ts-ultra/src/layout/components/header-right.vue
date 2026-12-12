@@ -7,10 +7,6 @@
       <ExpandOutlined v-else style="stroke-width: 4" />
     </el-icon>
   </layout-tool>
-  <!-- 语言切换 -->
-  <layout-tool :class="{ 'hidden-sm-and-down': tabBar && tabInHeader }">
-    <i18n-icon :icon-style="{ transform: 'scale(1.15)' }" />
-  </layout-tool>
   <!-- 消息通知 -->
   <layout-tool :class="{ 'hidden-sm-and-down': tabBar && tabInHeader }">
     <header-notice />
@@ -56,7 +52,6 @@
   import { useThemeStore } from '@/store/modules/theme';
   import HeaderUser from './header-user.vue';
   import HeaderNotice from './header-notice.vue';
-  import I18nIcon from './i18n-icon.vue';
   import DarkSwitch from './dark-switch.vue';
   import MenuSearch from './menu-search.vue';
   import IconOutline from './covers/icon-outline.vue';

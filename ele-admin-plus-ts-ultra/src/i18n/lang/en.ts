@@ -10,10 +10,7 @@ export const en: Locale = {
       logout: 'SignOut'
     },
     footer: {
-      website: 'Website',
-      document: 'Document',
-      authorization: 'Authorization',
-      copyright: 'Copyright © 2026 Wuhan EClouds Technology Co., Ltd'
+      copyright: 'Copyright © 2026 智慧校园'
     },
     logout: {
       title: 'Confirm',

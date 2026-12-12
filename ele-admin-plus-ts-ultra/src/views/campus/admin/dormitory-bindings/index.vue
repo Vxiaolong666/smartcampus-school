@@ -42,7 +42,7 @@
       type: 'tag',
       tagMap: {
         '1': { label: '默认', type: 'success' },
-        '0': { label: '-', type: 'info' }
+        '0': { label: '否', type: 'info' }
       }
     },
     { prop: 'bind_time', label: '绑定时间', width: 170 }

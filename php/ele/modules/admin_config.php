@@ -386,11 +386,27 @@ function ele_admin_config_power_config()
     $checkColumn = $DB->getRow("SHOW COLUMNS FROM nteam_power_config LIKE 'power_fee_template_id'");
     $hasTemplateColumns = $checkColumn ? 1 : 0;
 
+    // 推送日志统计（口径同 Adminq/power_config.php 推送日志 Tab）
+    $successCount  = (int)($DB->getColumn("SELECT COUNT(*) FROM nteam_push_logs WHERE status = 1") ?: 0);
+    $failedCount   = (int)($DB->getColumn("SELECT COUNT(*) FROM nteam_push_logs WHERE status = 2") ?: 0);
+    $dailyCount    = (int)($DB->getColumn("SELECT COUNT(*) FROM nteam_push_logs WHERE notify_type = 'daily_summary'") ?: 0);
+    $balanceCount  = (int)($DB->getColumn("SELECT COUNT(*) FROM nteam_push_logs WHERE notify_type IN ('balance_low', 'balance_critical', 'arrears')") ?: 0);
+    $totalCount    = $successCount + $failedCount;
+    $logStats = [
+        'success'     => $successCount,
+        'failed'      => $failedCount,
+        'daily'       => $dailyCount,
+        'balance'     => $balanceCount,
+        'total'       => $totalCount,
+        'successRate' => $totalCount > 0 ? round($successCount / $totalCount * 100, 1) : 0,
+    ];
+
     ele_ok([
         'config'               => $config,
         'powerFeeTemplates'    => $powerFeeTemplates,
         'powerReportTemplates' => $powerReportTemplates,
         'hasTemplateColumns'   => $hasTemplateColumns,
+        'logStats'             => $logStats,
     ]);
 }
 

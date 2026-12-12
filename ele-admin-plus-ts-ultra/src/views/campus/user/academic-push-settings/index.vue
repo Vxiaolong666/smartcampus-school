@@ -59,11 +59,11 @@
     {
       name: 'schedule_reminder_time',
       label: '课程提醒时间',
-      type: 'input',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm',
       defaultValue: '20:00',
-      placeholder: '20:00',
-      tooltip: '格式为 HH:mm，如 20:00'
+      placeholder: '20:00'
     },
     {
       name: 'schedule_reminder_enabled',

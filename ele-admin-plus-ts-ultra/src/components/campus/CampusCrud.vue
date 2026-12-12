@@ -8,15 +8,37 @@
           :key="field.name"
           :label="field.placeholder ? void 0 : field.name"
         >
-          <el-input
-            v-if="field.type !== 'select'"
+          <el-time-picker
+            v-if="field.type === 'time'"
             v-model="query[field.name]"
+            :format="searchTimeFormat(field)"
+            :value-format="searchTimeFormat(field)"
+            :placeholder="field.placeholder || '请选择时间'"
             clearable
-            :placeholder="field.placeholder || '请输入'"
+            :style="{ width: fieldWidth(field.width) }"
+          />
+          <el-date-picker
+            v-else-if="isDateSearchField(field)"
+            v-model="query[field.name]"
+            :type="searchDatePickerType(field)"
+            :format="searchDateValueFormat(field)"
+            :value-format="searchDateValueFormat(field)"
+            :placeholder="
+              field.type === 'daterange'
+                ? void 0
+                : field.placeholder || '请选择'
+            "
+            :start-placeholder="
+              field.type === 'daterange'
+                ? field.placeholder || '开始日期'
+                : void 0
+            "
+            :end-placeholder="field.type === 'daterange' ? '结束日期' : void 0"
+            clearable
             :style="{ width: fieldWidth(field.width) }"
           />
           <el-select
-            v-else
+            v-else-if="field.type === 'select'"
             v-model="query[field.name]"
             clearable
             :placeholder="field.placeholder || '请选择'"
@@ -29,6 +51,13 @@
               :value="opt.value"
             />
           </el-select>
+          <el-input
+            v-else
+            v-model="query[field.name]"
+            clearable
+            :placeholder="field.placeholder || '请输入'"
+            :style="{ width: fieldWidth(field.width) }"
+          />
         </el-form-item>
         <el-form-item>
           <el-button
@@ -80,29 +109,32 @@
         <!-- 动态列插槽：根据列类型渲染 -->
         <template #campus-cell="{ row, column }">
           <el-switch
-            v-if="getColumn(column.prop)?.type === 'switch'"
-            :model-value="Number(row[column.prop]) === 1"
+            v-if="getColumn(column.property)?.type === 'switch'"
+            :model-value="Number(row[column.property]) === 1"
             @change="
-              (val: any) => handleSwitch(row, getColumn(column.prop)!, val)
+              (val: any) => handleSwitch(row, getColumn(column.property)!, val)
             "
           />
           <el-image
             v-else-if="
-              getColumn(column.prop)?.type === 'image' && row[column.prop]
+              getColumn(column.property)?.type === 'image' &&
+              row[column.property]
             "
-            :src="row[column.prop]"
-            :preview-src-list="[row[column.prop]]"
+            :src="row[column.property]"
+            :preview-src-list="[row[column.property]]"
             fit="cover"
             style="width: 40px; height: 40px; border-radius: 4px"
           />
-          <span v-else-if="getColumn(column.prop)?.type === 'image'">-</span>
+          <span v-else-if="getColumn(column.property)?.type === 'image'"
+            >-</span
+          >
           <span
-            v-else-if="getColumn(column.prop)?.type === 'password'"
+            v-else-if="getColumn(column.property)?.type === 'password'"
             class="campus-password"
           >
             {{
               visiblePasswords.has(String(row[rowKey]))
-                ? row[column.prop]
+                ? row[column.property]
                 : '••••••'
             }}
             <el-button
@@ -115,20 +147,21 @@
             </el-button>
           </span>
           <el-tag
-            v-else-if="getColumn(column.prop)?.type === 'tag'"
+            v-else-if="getColumn(column.property)?.type === 'tag'"
             :type="
-              (getColumn(column.prop)?.tagMap?.[String(row[column.prop])]
-                ?.type as any) || 'info'
+              (getColumn(column.property)?.tagMap?.[
+                String(row[column.property])
+              ]?.type as any) || 'info'
             "
           >
             {{
-              getColumn(column.prop)?.tagMap?.[String(row[column.prop])]
+              getColumn(column.property)?.tagMap?.[String(row[column.property])]
                 ?.label ??
-              row[column.prop] ??
+              row[column.property] ??
               '-'
             }}
           </el-tag>
-          <span v-else>{{ row[column.prop] ?? '-' }}</span>
+          <span v-else>{{ row[column.property] ?? '-' }}</span>
         </template>
         <!-- 操作列 -->
         <template #action="{ row }">
@@ -233,11 +266,35 @@
                 :active-value="1"
                 :inactive-value="0"
               />
-              <el-date-picker
-                v-else-if="field.type === 'date'"
+              <el-time-picker
+                v-else-if="field.type === 'time'"
                 v-model="formData[field.name]"
-                type="datetime"
-                :value-format="field.valueFormat || 'YYYY-MM-DD HH:mm:ss'"
+                :format="timeFormat(field)"
+                :value-format="timeFormat(field)"
+                :placeholder="field.placeholder || '请选择时间'"
+                clearable
+                style="width: 100%"
+              />
+              <el-date-picker
+                v-else-if="isDateField(field)"
+                v-model="formData[field.name]"
+                :type="datePickerType(field)"
+                :format="dateValueFormat(field)"
+                :value-format="dateValueFormat(field)"
+                :placeholder="
+                  field.type === 'daterange'
+                    ? void 0
+                    : field.placeholder || '请选择'
+                "
+                :start-placeholder="
+                  field.type === 'daterange'
+                    ? field.placeholder || '开始日期'
+                    : void 0
+                "
+                :end-placeholder="
+                  field.type === 'daterange' ? '结束日期' : void 0
+                "
+                clearable
                 style="width: 100%"
               />
               <div
@@ -354,6 +411,53 @@
   const fieldWidth = (width?: number) =>
     mobile.value ? '100%' : `${width || 180}px`;
 
+  /** 日期/时间选择器类型辅助 */
+  function timeFormat(field: CampusField) {
+    return field.valueFormat || 'HH:mm:ss';
+  }
+
+  function searchTimeFormat(field: CampusSearchField) {
+    return field.valueFormat || 'HH:mm:ss';
+  }
+
+  function isDateField(field: CampusField) {
+    return ['date', 'datetime', 'daterange'].includes(field.type || '');
+  }
+
+  function isDateSearchField(field: CampusSearchField) {
+    return ['date', 'datetime', 'daterange'].includes(field.type || '');
+  }
+
+  function datePickerType(field: CampusField) {
+    return field.type === 'datetime'
+      ? 'datetime'
+      : field.type === 'daterange'
+        ? 'daterange'
+        : 'date';
+  }
+
+  function searchDatePickerType(field: CampusSearchField) {
+    return field.type === 'datetime'
+      ? 'datetime'
+      : field.type === 'daterange'
+        ? 'daterange'
+        : 'date';
+  }
+
+  function dateValueFormat(field: CampusField) {
+    return (
+      field.valueFormat ||
+      (field.type === 'datetime' ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')
+    );
+  }
+
+  function searchDateValueFormat(field: CampusSearchField) {
+    return (
+      field.valueFormat ||
+      (field.type === 'datetime' ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD')
+    );
+  }
+
   /** 框架表格列配置：根据 CampusColumn 映射并注入插槽 */
   const tableColumns = computed(() => {
     const cols: any[] = [];
@@ -387,7 +491,7 @@
         ...(special
           ? { slot: 'campus-cell' }
           : col.formatter
-            ? { formatter: (row: any) => col.formatter!(row) || '-' }
+            ? { formatter: (row: any) => col.formatter!(row) ?? '-' }
             : {})
       });
     });

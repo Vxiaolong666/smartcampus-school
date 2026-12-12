@@ -35,6 +35,9 @@ export type CampusFieldType =
   | 'switch'
   | 'number'
   | 'date'
+  | 'datetime'
+  | 'time'
+  | 'daterange'
   | 'image';
 
 export interface CampusFieldOption {
@@ -58,16 +61,20 @@ export interface CampusField {
   /** 默认值（新增/设置页加载不到时） */
   defaultValue?: any;
   tooltip?: string;
+  /** 分组标题，在该字段前渲染分隔线（用于设置页分区） */
+  sectionTitle?: string;
   /** type=image 时的上传实现（返回图片 URL 字符串） */
   uploadApi?: (file: File) => Promise<string>;
-  /** type=date 的值格式（默认 YYYY-MM-DD HH:mm:ss） */
+  /** type=date/datetime/time/daterange 的值格式（按类型取默认值） */
   valueFormat?: string;
 }
 
 export interface CampusSearchField {
   name: string;
   placeholder?: string;
-  type?: 'input' | 'select';
+  type?: 'input' | 'select' | 'date' | 'datetime' | 'daterange' | 'time';
   options?: CampusFieldOption[];
   width?: number;
+  /** 日期/时间选择器的值格式（按类型取默认值） */
+  valueFormat?: string;
 }

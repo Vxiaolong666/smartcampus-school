@@ -70,14 +70,18 @@
     {
       name: 'Maintenance_Start',
       label: '维护开始时间',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm',
       placeholder: '23:00',
-      tooltip: '格式 HH:MM；开始时间晚于结束时间表示跨天（23:00 ~ 次日 06:00）'
+      tooltip: '开始时间晚于结束时间表示跨天（23:00 ~ 次日 06:00）'
     },
     {
       name: 'Maintenance_End',
       label: '维护结束时间',
+      type: 'time',
       span: 12,
+      valueFormat: 'HH:mm',
       placeholder: '06:00',
       tooltip: '与「电费推送配置」的服务停止时段相互独立'
     }

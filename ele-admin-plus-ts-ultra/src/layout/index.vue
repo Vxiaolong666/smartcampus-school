@@ -70,7 +70,7 @@
     <router-layout />
     <!-- logo -->
     <template #logo>
-      <img src="@/assets/logo.svg" style="width: 28px; height: 28px" />
+      <img :src="BRAND_LOGO" alt="智慧校园" style="width: 28px; height: 28px" />
     </template>
     <template #logoTitle>
       <h1>{{ PROJECT_NAME }}</h1>
@@ -122,10 +122,6 @@
           </el-icon>
         </layout-tool>
       </div>
-    </template>
-    <!-- 全局页脚 -->
-    <template v-if="footer" #footer>
-      <page-footer />
     </template>
     <!-- 清新主题菜单图标使用图片 -->
     <template v-if="isSimpleTheme" #icon="{ icon }">
@@ -207,8 +203,8 @@
   import { usePageTab } from '@/utils/use-page-tab';
   import { useIsSimpleTheme } from '@/components/IconSelect/util';
   import HeaderRight from './components/header-right.vue';
-  import PageFooter from './components/page-footer.vue';
-  const PROJECT_NAME = import.meta.env.VITE_APP_NAME;
+  const PROJECT_NAME = '智慧校园';
+  const BRAND_LOGO = import.meta.env.DEV ? '/php/logo.png' : '/logo.png';
 
   defineOptions({ name: 'Layout' });
 
@@ -270,7 +266,6 @@
     sideboxMenuProps,
     roundedTheme,
     menuItemTrigger,
-    footer,
     tabIcon,
     responsive
   } = storeToRefs(themeStore);
